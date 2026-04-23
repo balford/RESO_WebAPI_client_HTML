@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RESO WebAPI Client</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0d0f12;
+    --surface:   #141720;
+    --border:    #1e2330;
+    --border2:   #2a3044;
+    --accent:    #00d4ff;
+    --accent2:   #0099bb;
+    --green:     #00e5a0;
+    --red:       #ff4d6a;
+    --yellow:    #ffc94d;
+    --text:      #e8edf5;
+    --muted:     #6b7a99;
+    --mono:      'IBM Plex Mono', monospace;
+    --sans:      'IBM Plex Sans', sans-serif;
+  }
+
+  body.light {
+    --bg:        #f4f6fa;
+    --surface:   #ffffff;
+    --border:    #dde1eb;
+    --border2:   #c8cfe0;
+    --accent:    #0077bb;
+    --accent2:   #005e99;
+    --green:     #007a52;
+    --red:       #cc2244;
+    --yellow:    #b36a00;
+    --text:      #1a1f2e;
+    --muted:     #6b7a99;
+  }
+
+  /* Theme toggle button */
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 5px 12px 5px 8px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .theme-toggle .toggle-icon { font-size: 14px; line-height: 1; transition: transform 0.4s; }
+  body.light .theme-toggle .toggle-icon { transform: rotate(180deg); }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+  }
+  .logo {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--bg);
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+  }
+  header p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: auto;
+    font-family: var(--mono);
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 480px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-family: var(--mono);
+    letter-spacing: 0.05em;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+    margin-bottom: 12px;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,212,255,0.08);
+  }
+  input::placeholder, textarea::placeholder { color: var(--muted); }
+  select option { background: var(--surface); }
+  textarea { resize: vertical; min-height: 60px; line-height: 1.5; }
+
+  /* ── Mode tabs ── */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 4px;
+    margin-bottom: 16px;
+  }
+  .mode-tab {
+    padding: 7px 4px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .mode-tab.active {
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px solid var(--border2);
+  }
+  .mode-tab:hover:not(.active) { color: var(--text); }
+
+  .mode-panel { display: none; }
+  .mode-panel.active { display: block; }
+
+  /* ── Buttons ── */
+  .btn {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 7px;
+    border: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .btn-primary:hover { background: #33ddff; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    margin-top: 8px;
+  }
+  .btn-secondary:hover { background: rgba(0,212,255,0.08); }
+  .btn-ghost {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border2);
+    font-size: 11px;
+    padding: 7px 12px;
+    width: auto;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+  /* ── Main panel ── */
+  .main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+  }
+  .record-count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-right: auto;
+  }
+  .record-count span { color: var(--accent); font-weight: 600; }
+
+  /* ── Log ── */
+  .log {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.7;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,0,0,0.3);
+    min-height: 56px;
+    max-height: 90px;
+    overflow-y: auto;
+  }
+  .log-line { display: flex; gap: 8px; }
+  .log-line.info  .tag { color: var(--accent); }
+  .log-line.warn  .tag { color: var(--yellow); }
+  .log-line.error .tag { color: var(--red); }
+  .log-line.ok    .tag { color: var(--green); }
+  .tag { font-weight: 600; min-width: 52px; }
+
+  /* ── Table ── */
+  .table-wrap {
+    flex: 1;
+    overflow: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--surface);
+  }
+  th {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  th:hover { color: var(--accent); }
+  td {
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  td.url-cell { color: var(--accent); cursor: pointer; }
+  td.url-cell:hover { text-decoration: underline; }
+  tr:hover td { background: rgba(0,212,255,0.03); }
+
+  /* ── Field picker list ── */
+  #fieldListBox span, #mlsFieldListBox span, #photoFieldListBox span { color: var(--text) !important; }
+  #fieldListBox input[type="checkbox"], #mlsFieldListBox input[type="checkbox"], #photoFieldListBox input[type="checkbox"] { width: 13px; height: 13px; margin: 0; padding: 0; }
+
+  /* ── Empty / loading states ── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .empty-icon { font-size: 40px; opacity: 0.3; }
+
+  /* ── Spinner ── */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .spinner.active { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── CORS warning ── */
+  .cors-banner {
+    background: rgba(255,77,106,0.08);
+    border: 1px solid rgba(255,77,106,0.3);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #ff9aaa;
+    display: none;
+    margin-bottom: 4px;
+  }
+  .cors-banner.visible { display: block; }
+  .cors-banner strong { color: var(--red); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); max-height: 50vh; }
+    header p { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">R</div>
+  <h1>RESO WebAPI CLIENT</h1>
+  <p>Paragon · bk15</p>
+  <button class="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">
+    <span class="toggle-icon">☽</span>
+    <span id="themeLabel">DARK</span>
+  </button>
+</header>
+
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+
+    <!-- Connection -->
+    <div>
+      <div class="section-label">Connection</div>
+      <label>API Base URL</label>
+      <input id="baseUrl" type="text" value="https://api.paragonapi.com/api/v2/OData/bk15" placeholder="https://...">
+      <label>Bearer Token</label>
+      <input id="token" type="password" placeholder="Your access token">
+
+      <div class="cors-banner" id="corsBanner">
+        <strong>⚠ CORS may be required.</strong> If queries fail, the API server
+        must return <code>Access-Control-Allow-Origin</code> headers.
+        Some MLS providers require a proxy or server-side relay for browser access.
+        See the README below for a simple proxy option.
+      </div>
+    </div>
+
+    <!-- Mode -->
+    <div>
+      <div class="section-label">Query Mode</div>
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="search">SEARCH</button>
+        <button class="mode-tab" data-mode="mls">BY MLS#</button>
+        <button class="mode-tab" data-mode="photos">PHOTOS</button>
+        <button class="mode-tab" data-mode="metadata">META</button>
+      </div>
+
+      <!-- Search mode -->
+      <div class="mode-panel active" id="panel-search">
+        <label>Resource</label>
+        <select id="resource" onchange="onResourceChange()">
+          <option>Property</option>
+          <option>Member</option>
+          <option>Office</option>
+          <option>OpenHouse</option>
+          <option>Lookup</option>
+          <option>TeamMembers</option>
+        </select>
+        <label>$filter Builder
+          <button onclick="loadFilterMeta()" id="loadFilterMetaBtn"
+            style="margin-left:8px;background:none;border:1px solid #2a3044;border-radius:4px;
+            color:#00d4ff;font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 7px;
+            cursor:pointer;letter-spacing:0.04em;" title="Load fields & lookups from $metadata">
+            ↻ LOAD FIELDS
+          </button>
+        </label>
+
+        <!-- Filter row builder -->
+        <div style="display:flex;gap:5px;margin-bottom:6px;align-items:center;">
+          <!-- Field selector -->
+          <div style="position:relative;flex:2;">
+            <input id="fbFieldInput" type="text" placeholder="Field…" autocomplete="off"
+              oninput="fbFieldSearch()" onfocus="fbFieldSearch()"
+              style="margin-bottom:0;padding-right:4px;">
+            <div id="fbFieldDropdown" style="display:none;position:absolute;z-index:100;
+              left:0;right:0;top:100%;background:var(--surface);border:1px solid var(--border2);
+              border-radius:0 0 6px 6px;max-height:160px;overflow-y:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;">
+            </div>
+          </div>
+          <!-- Operator -->
+          <select id="fbOp" style="flex:1;margin-bottom:0;min-width:0;padding:8px 4px;font-size:11px;">
+            <option value="eq">eq</option>
+            <option value="ne">ne</option>
+            <option value="gt">gt</option>
+            <option value="ge">ge</option>
+            <option value="lt">lt</option>
+            <option value="le">le</option>
+            <option value="contains">contains</option>
+            <option value="startswith">startswith</option>
+          </select>
+          <!-- Value -->
+          <div style="position:relative;flex:2;">
+            <input id="fbValueInput" type="text" placeholder="Value…" autocomplete="off"
+              oninput="fbValueSearch()" onfocus="fbValueSearch()"
+              style="margin-bottom:0;padding-right:4px;">
+            <div id="fbValueDropdown" style="display:none;position:absolute;z-index:100;
+              left:0;right:0;top:100%;background:var(--surface);border:1px solid var(--border2);
+              border-radius:0 0 6px 6px;max-height:140px;overflow-y:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;">
+            </div>
+          </div>
+          <!-- Add button -->
+          <button onclick="fbAddClause()"
+            style="flex-shrink:0;background:#00d4ff;color:#0d0f12;border:none;border-radius:6px;
+            width:30px;height:36px;font-size:16px;cursor:pointer;font-weight:700;line-height:1;">+</button>
+        </div>
+
+        <!-- Logic operator toggle -->
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#6b7a99;">JOIN CLAUSES WITH</span>
+          <div style="display:flex;background:var(--bg);border:1px solid var(--border2);border-radius:5px;overflow:hidden;">
+            <button id="fbLogicAnd" onclick="setFbLogic('and')"
+              style="padding:4px 10px;border:none;background:#00d4ff;color:#0d0f12;
+              font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;cursor:pointer;">AND</button>
+            <button id="fbLogicOr" onclick="setFbLogic('or')"
+              style="padding:4px 10px;border:none;background:transparent;color:#6b7a99;
+              font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;cursor:pointer;">OR</button>
+          </div>
+        </div>
+
+        <!-- Active clauses -->
+        <div id="fbClauses" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;min-height:0;"></div>
+
+        <!-- Generated OData filter (editable) -->
+        <label style="margin-bottom:3px;">OData $filter <span style="color:#6b7a99;font-weight:400;">(editable)</span></label>
+        <textarea id="filterExpr" placeholder="Filter will appear here, or type manually…"
+          style="min-height:48px;" oninput="fbSyncFromManual()"></textarea>
+
+        <!-- $select multi-picker -->
+        <label>$select Fields <span id="selectCount" style="color:var(--accent);font-weight:600;"></span></label>
+        <div style="position:relative;margin-bottom:4px;">
+          <input id="fieldSearch" type="text" placeholder="Search fields…"
+            oninput="filterFieldList()"
+            style="padding-right:32px;margin-bottom:0;">
+          <span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:11px;pointer-events:none;">⌕</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <button class="btn btn-ghost" style="flex:1;font-size:10px;padding:5px 6px;" onclick="selectAllFields()">ALL</button>
+          <button class="btn btn-ghost" style="flex:1;font-size:10px;padding:5px 6px;" onclick="clearFieldSelection()">NONE</button>
+          <button class="btn btn-ghost" style="flex:1;font-size:10px;padding:5px 6px;" onclick="loadFieldsFromMeta()" id="loadMetaBtn" title="Load fields from $metadata">↻ META</button>
+        </div>
+        <div id="fieldListBox" style="
+          background:var(--bg);
+          border:1px solid var(--border2);
+          border-radius:6px;
+          max-height:180px;
+          overflow-y:auto;
+          margin-bottom:12px;
+          font-family:'IBM Plex Mono',monospace;
+          font-size:11px;
+          color:var(--text);
+        ">
+          <div id="fieldListInner" style="padding:4px 0;">
+            <div style="padding:10px 12px;color:var(--muted);">Click ↻ META to load fields, or type to add manually.</div>
+          </div>
+        </div>
+        <!-- Fallback manual input, kept in sync -->
+        <div style="margin-bottom:12px;">
+          <label style="margin-bottom:3px;">Selected Fields (editable)</label>
+          <input id="selectFields" type="text" placeholder="Or type fields manually, comma-separated"
+            oninput="syncFromManual()" style="margin-bottom:0;">
+        </div>
+
+        <label>$orderby</label>
+        <input id="orderBy" type="text" placeholder="e.g. ListPrice desc">
+        <label>Page Size ($top)</label>
+        <input id="pageSize" type="number" value="100" min="1" max="500">
+        <label>Max Records (0 = unlimited)</label>
+        <input id="maxRecords" type="number" value="0" min="0">
+      </div>
+
+      <!-- MLS# mode -->
+      <div class="mode-panel" id="panel-mls">
+        <label>MLS Number (ListingId)</label>
+        <input id="mlsNumber" type="text" placeholder="e.g. 50188418">
+
+        <!-- $select multi-picker for MLS mode -->
+        <label>$select Fields <span id="mlsSelectCount" style="color:#00d4ff;font-weight:600;"></span></label>
+        <div style="position:relative;margin-bottom:4px;">
+          <input id="mlsFieldSearch" type="text" placeholder="Search fields…"
+            oninput="filterMlsFieldList()"
+            style="padding-right:32px;margin-bottom:0;">
+          <span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#6b7a99;font-size:11px;pointer-events:none;">⌕</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <button class="btn btn-ghost" style="flex:1;font-size:10px;padding:5px 6px;" onclick="selectAllMlsFields()">ALL</button>
+          <button class="btn btn-ghost" style="flex:1;font-size:10px;padding:5px 6px;" onclick="clearMlsFieldSelection()">NONE</button>
+          <button class="btn btn-ghost" style="flex:1;font-size:10px;padding:5px 6px;" onclick="loadMlsFieldsFromMeta()" id="loadMlsMetaBtn" title="Load fields from $metadata">↻ META</button>
+        </div>
+        <div id="mlsFieldListBox" style="
+          background:var(--bg);
+          border:1px solid var(--border2);
+          border-radius:6px;
+          max-height:180px;
+          overflow-y:auto;
+          margin-bottom:12px;
+          font-family:'IBM Plex Mono',monospace;
+          font-size:11px;
+          color:var(--text);
+        ">
+          <div id="mlsFieldListInner" style="padding:4px 0;">
+            <div style="padding:10px 12px;color:#6b7a99;">Click ↻ META to load fields, or type manually below.</div>
+          </div>
+        </div>
+        <label style="margin-bottom:3px;">Selected Fields (editable)</label>
+        <input id="mlsSelect" type="text" placeholder="Or type fields manually, comma-separated"
+          oninput="syncMlsFromManual()" style="margin-bottom:0;">
+      </div>
+
+      <!-- Photos mode -->
+      <div class="mode-panel" id="panel-photos">
+        <label>MLS Number (ListingId)</label>
+        <input id="photoMls" type="text" placeholder="e.g. 50188418">
+        <p style="font-size:11px;color:#6b7a99;margin-top:-8px;margin-bottom:12px;font-family:'IBM Plex Mono',monospace;">
+          Resolves to ListingKey automatically.
+        </p>
+
+        <!-- $select multi-picker for Photos mode -->
+        <label>Show Fields <span id="photoSelectCount" style="color:#00d4ff;font-weight:600;"></span></label>
+        <div style="position:relative;margin-bottom:4px;">
+          <input id="photoFieldSearch" type="text" placeholder="Search fields…"
+            oninput="filterPhotoFieldList()"
+            style="padding-right:32px;margin-bottom:0;">
+          <span style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#6b7a99;font-size:11px;pointer-events:none;">⌕</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <button class="btn btn-ghost" style="flex:1;font-size:10px;padding:5px 6px;" onclick="selectAllPhotoFields()">ALL</button>
+          <button class="btn btn-ghost" style="flex:1;font-size:10px;padding:5px 6px;" onclick="clearPhotoFieldSelection()">NONE</button>
+          <button class="btn btn-ghost" style="flex:1;font-size:10px;padding:5px 6px;" onclick="loadPhotoFieldsFromMeta()" id="loadPhotoMetaBtn" title="Load fields from $metadata">↻ META</button>
+        </div>
+        <div id="photoFieldListBox" style="
+          background:var(--bg);
+          border:1px solid var(--border2);
+          border-radius:6px;
+          max-height:180px;
+          overflow-y:auto;
+          margin-bottom:12px;
+          font-family:'IBM Plex Mono',monospace;
+          font-size:11px;
+          color:var(--text);
+        ">
+          <div id="photoFieldListInner" style="padding:4px 0;">
+            <div style="padding:10px 12px;color:#6b7a99;">Click ↻ META to load photo fields, or leave blank to show all.</div>
+          </div>
+        </div>
+        <label style="margin-bottom:3px;">Selected Fields (editable)</label>
+        <input id="photoSelectFields" type="text" placeholder="Leave blank to show all columns"
+          oninput="syncPhotoFromManual()" style="margin-bottom:0;">
+      </div>
+
+      <!-- Metadata mode -->
+      <div class="mode-panel" id="panel-metadata">
+        <label>Filter Resource (optional)</label>
+        <select id="metaResource">
+          <option value="">— All Resources —</option>
+          <option>Property</option>
+          <option>Member</option>
+          <option>Office</option>
+          <option>OpenHouse</option>
+          <option>Lookup</option>
+          <option>TeamMembers</option>
+        </select>
+        <label>Search Fields</label>
+        <input id="metaSearch" type="text" placeholder="Type to filter field names…" oninput="filterMetaTable()">
+        <p style="font-size:11px;color:var(--muted);margin-top:-8px;margin-bottom:0;font-family:var(--mono);line-height:1.6;">
+          Parses $metadata XML and lists all entity types, field names, and data types.
+        </p>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div>
+      <!-- Count-only toggle -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;
+        background:var(--bg);border:1px solid var(--border2);border-radius:7px;padding:9px 12px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;
+          font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text);font-weight:500;letter-spacing:0.04em;">
+          <div style="position:relative;width:34px;height:18px;flex-shrink:0;">
+            <input type="checkbox" id="countOnlyToggle" onchange="onCountToggle()"
+              style="opacity:0;width:0;height:0;position:absolute;">
+            <div id="toggleTrack" style="position:absolute;inset:0;background:var(--border2);border-radius:9px;
+              transition:background 0.2s;"></div>
+            <div id="toggleThumb" style="position:absolute;top:2px;left:2px;width:14px;height:14px;
+              background:#6b7a99;border-radius:50%;transition:all 0.2s;"></div>
+          </div>
+          COUNT ONLY
+        </label>
+        <span id="countHint" style="margin-left:auto;font-family:'IBM Plex Mono',monospace;
+          font-size:10px;color:#6b7a99;">Returns $count</span>
+      </div>
+
+      <button class="btn btn-primary" id="runBtn" onclick="runQuery()">
+        <span id="btnSpinner" class="spinner"></span>
+        <span id="btnLabel">▶ RUN QUERY</span>
+      </button>
+      <button class="btn btn-secondary" id="exportBtn" onclick="exportCSV()" disabled>
+        ↓ EXPORT CSV
+      </button>
+    </div>
+
+    <!-- Proxy note -->
+    <div style="font-size:10px;color:var(--muted);font-family:var(--mono);line-height:1.7;border-top:1px solid var(--border);padding-top:14px;">
+      <strong style="color:var(--text);">CORS NOTE</strong><br>
+      If blocked by CORS, run a local proxy:<br><br>
+      <code style="color:var(--accent);">npm install -g local-cors-proxy</code><br>
+      <code style="color:var(--accent);">lcp --proxyUrl https://api.paragonapi.com</code><br><br>
+      Then set Base URL to:<br>
+      <code style="color:var(--green);">http://localhost:8010/proxy/api/v2/OData/bk15</code>
+    </div>
+
+  </aside>
+
+  <!-- ── Main panel ── -->
+  <main class="main">
+
+    <div class="toolbar">
+      <div class="record-count" id="recordCount">No data loaded</div>
+      <button class="btn btn-ghost" id="clearBtn" onclick="clearResults()" style="display:none">✕ Clear</button>
+    </div>
+
+    <div class="log" id="log">
+      <div class="log-line info"><span class="tag">[INFO]</span><span>Ready. Configure connection and run a query.</span></div>
+    </div>
+
+    <div class="table-wrap" id="tableWrap">
+      <div class="empty-state">
+        <div class="empty-icon">⬡</div>
+        <div>Run a query to see results</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── Theme toggle ───────────────────────────────────────────────────────────
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light');
+  document.getElementById('themeLabel').textContent = isLight ? 'LIGHT' : 'DARK';
+  // Persist preference
+  localStorage.setItem('reso-theme', isLight ? 'light' : 'dark');
+  // Re-render field lists so hardcoded row colors update
+  if (allFieldOptions.length)     renderFieldList(allFieldOptions);
+  if (mlsAllFieldOptions.length)  renderMlsFieldList(mlsAllFieldOptions);
+  if (photoAllFieldOptions.length) renderPhotoFieldList(photoAllFieldOptions);
+}
+
+// Apply saved theme on load
+(function() {
+  const saved = localStorage.getItem('reso-theme');
+  if (saved === 'light') {
+    document.body.classList.add('light');
+    document.addEventListener('DOMContentLoaded', () => {
+      const lbl = document.getElementById('themeLabel');
+      if (lbl) lbl.textContent = 'LIGHT';
+    });
+  }
+})();
+
+// ── State ──────────────────────────────────────────────────────────────────
+let currentData = [];
+let currentFields = [];
+let isLoading = false;
+let currentMode = 'search';
+
+// ── Mode tabs ──────────────────────────────────────────────────────────────
+document.querySelectorAll('.mode-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    currentMode = tab.dataset.mode;
+    document.getElementById(`panel-${currentMode}`).classList.add('active');
+    document.getElementById('btnLabel').textContent =
+      currentMode === 'metadata' ? '▶ LOAD METADATA' : '▶ RUN QUERY';
+    // Re-apply filter if switching back to metadata with cached data
+    if (currentMode === 'metadata' && metaAllRows.length) filterMetaTable();
+  });
+});
+
+// ── Logging ───────────────────────────────────────────────────────────────
+function log(type, msg) {
+  const logEl = document.getElementById('log');
+  const line = document.createElement('div');
+  line.className = `log-line ${type}`;
+  line.innerHTML = `<span class="tag">[${type.toUpperCase()}]</span><span>${msg}</span>`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function clearLog() {
+  document.getElementById('log').innerHTML = '';
+}
+
+// ── API helpers ───────────────────────────────────────────────────────────
+function getHeaders() {
+  const token = document.getElementById('token').value.trim();
+  const h = { 'Accept': 'application/json' };
+  if (token) h['Authorization'] = `Bearer ${token}`;
+  return h;
+}
+
+function buildUrl(resource, params = {}) {
+  const base = document.getElementById('baseUrl').value.trim().replace(/\/$/, '');
+  const qs = new URLSearchParams();
+  if (params.filter)   qs.set('$filter',  params.filter);
+  if (params.select)   qs.set('$select',  params.select);
+  if (params.orderby)  qs.set('$orderby', params.orderby);
+  if (params.top)      qs.set('$top',     params.top);
+  if (params.skip)     qs.set('$skip',    params.skip);
+  if (params.count)    qs.set('$count',   'true');
+  const q = qs.toString();
+  return `${base}/${resource}${q ? '?' + q : ''}`;
+}
+
+// ── Count-only toggle ──────────────────────────────────────────────────────
+function onCountToggle() {
+  const on    = document.getElementById('countOnlyToggle').checked;
+  const c     = getThemeColors();
+  const track = document.getElementById('toggleTrack');
+  const thumb = document.getElementById('toggleThumb');
+  track.style.background = on ? c.accent  : c.border2 || '#2a3044';
+  thumb.style.background = on ? c.bg      : c.muted;
+  thumb.style.left        = on ? '18px'   : '2px';
+  document.getElementById('countHint').style.color = on ? c.accent : c.muted;
+  document.getElementById('btnLabel').textContent =
+    on ? '▶ GET COUNT' : (currentMode === 'metadata' ? '▶ LOAD METADATA' : '▶ RUN QUERY');
+  if (on) document.getElementById('exportBtn').disabled = true;
+}
+
+async function runCountOnly() {
+  const resource = document.getElementById('resource').value;
+  const filter   = document.getElementById('filterExpr').value.trim();
+
+  // Use $count=true and $top=0 — returns @odata.count without fetching records
+  const url = buildUrl(resource, {
+    filter: filter || undefined,
+    top:    '0',
+    count:  true,
+  });
+  log('info', `Count query: GET ${url}`);
+  const data = await apiFetch(url);
+
+  const count = data['@odata.count'] ?? data['odata.count'] ?? null;
+  if (count === null) {
+    // Fallback: server may not support $count=true with $top=0; try /$count endpoint
+    const countUrl = buildUrl(resource + '/$count', { filter: filter || undefined });
+    log('info', `Trying $count endpoint: GET ${countUrl}`);
+    const resp = await fetch(countUrl, { headers: getHeaders() });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status} — server may not support $count`);
+    const text = await resp.text();
+    return parseInt(text.trim(), 10);
+  }
+  return parseInt(count, 10);
+}
+
+async function apiFetch(url) {
+  log('info', `GET ${url}`);
+  const resp = await fetch(url, { headers: getHeaders() });
+  if (!resp.ok) {
+    const body = await resp.text();
+    throw new Error(`HTTP ${resp.status} ${resp.statusText} — ${body.slice(0, 200)}`);
+  }
+  return resp.json();
+}
+
+async function fetchAllPages(resource, params, maxRecords) {
+  let records = [];
+  let url = buildUrl(resource, { ...params, skip: 0 });
+  let page = 0;
+  const pageSize = parseInt(params.top) || 100;
+  const MAX_PAGES = 50;
+
+  while (url && page < MAX_PAGES) {
+    const data = await apiFetch(url);
+    const pageRecords = data.value || [];
+    records = records.concat(pageRecords);
+    page++;
+
+    log('info', `Page ${page}: ${pageRecords.length} records (total: ${records.length})`);
+    updateCount(records.length);
+
+    if (maxRecords > 0 && records.length >= maxRecords) {
+      records = records.slice(0, maxRecords);
+      break;
+    }
+
+    const nextLink = data['@odata.nextLink'] || data['odata.nextLink'];
+    if (nextLink) {
+      url = nextLink;
+    } else if (pageRecords.length === pageSize) {
+      url = buildUrl(resource, { ...params, skip: page * pageSize });
+    } else {
+      break;
+    }
+  }
+  return records;
+}
+
+// ── Query runners ──────────────────────────────────────────────────────────
+async function runSearch() {
+  const resource   = document.getElementById('resource').value;
+  const filter     = document.getElementById('filterExpr').value.trim();
+  const select     = document.getElementById('selectFields').value.trim();
+  const orderby    = document.getElementById('orderBy').value.trim();
+  const pageSize   = document.getElementById('pageSize').value || '100';
+  const maxRecords = parseInt(document.getElementById('maxRecords').value) || 0;
+
+  return fetchAllPages(resource, {
+    filter:  filter  || undefined,
+    select:  select  || undefined,
+    orderby: orderby || undefined,
+    top:     pageSize,
+  }, maxRecords);
+}
+
+async function runMlsSearch() {
+  const mlsNum = document.getElementById('mlsNumber').value.trim();
+  const select = document.getElementById('mlsSelect').value.trim();
+  if (!mlsNum) throw new Error('Please enter an MLS number.');
+
+  const url = buildUrl('Property', {
+    filter: `ListingId eq '${mlsNum}'`,
+    select: select || undefined,
+    top: '1',
+  });
+  const data = await apiFetch(url);
+  return data.value || [];
+}
+
+async function runPhotos() {
+  const mlsNum = document.getElementById('photoMls').value.trim();
+  if (!mlsNum) throw new Error('Please enter an MLS number.');
+
+  // Step 1: resolve ListingId → ListingKey
+  log('info', `Resolving ListingId=${mlsNum}…`);
+  const resolveUrl = buildUrl('Property', {
+    filter: `ListingId eq '${mlsNum}'`,
+    select: 'ListingKey,ListingId,PhotosCount,PhotosChangeTimestamp,Media',
+    top: '1',
+  });
+  const resolveData = await apiFetch(resolveUrl);
+  const props = resolveData.value || [];
+  if (!props.length) throw new Error(`No property found with ListingId=${mlsNum}`);
+
+  const prop = props[0];
+  const listingKey = prop.ListingKey;
+  const listingId  = prop.ListingId;
+  const photoCount = prop.PhotosCount;
+  log('ok', `Resolved → ListingKey=${listingKey} | PhotosCount=${photoCount}`);
+
+  // Step 2: parse Media field
+  let mediaRaw = prop.Media;
+  if (!mediaRaw || (Array.isArray(mediaRaw) && mediaRaw.length === 0)) {
+    throw new Error(`Media field is empty for ListingId=${mlsNum}. PhotosCount=${photoCount}`);
+  }
+
+  let mediaList = mediaRaw;
+  if (typeof mediaRaw === 'string') {
+    try { mediaList = JSON.parse(mediaRaw); } catch(e) {
+      throw new Error('Could not parse Media field as JSON.');
+    }
+  }
+
+  // Flatten
+  let rows = mediaList
+    .filter(item => typeof item === 'object')
+    .map((item, i) => ({ ListingKey: listingKey, ListingId: listingId, PhotoNumber: i + 1, ...item }))
+    .sort((a, b) => (a.Order ?? 999) - (b.Order ?? 999));
+
+  // Apply column filter if fields are selected
+  if (photoSelectedFields.size > 0) {
+    const cols = [...photoSelectedFields];
+    rows = rows.map(r => {
+      const filtered = {};
+      cols.forEach(c => { if (c in r) filtered[c] = r[c]; });
+      return filtered;
+    });
+    log('info', `Showing ${cols.length} selected column(s).`);
+  }
+
+  log('ok', `Found ${rows.length} photo(s).`);
+  return rows;
+}
+
+// ── Filter Builder ─────────────────────────────────────────────────────────
+let fbFields   = [];          // [{name, type}] from metadata
+let fbLookups  = {};          // {LookupName: ['val1','val2',...]}
+let fbClauses  = [];          // [{field, op, value, type}]
+let fbLogic    = 'and';
+let fbSelectedField = null;   // {name, type} currently chosen
+
+// Load fields + lookups from $metadata and Lookup resource
+async function loadFilterMeta() {
+  const btn = document.getElementById('loadFilterMetaBtn');
+  btn.textContent = '…';
+  btn.disabled = true;
+  try {
+    const base    = document.getElementById('baseUrl').value.trim().replace(/\/$/, '');
+    const token   = document.getElementById('token').value.trim();
+    const headers = { 'Accept': 'application/xml, text/xml, */*' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const resource = document.getElementById('resource').value;
+
+    // 1. Fetch $metadata XML
+    const resp = await fetch(`${base}/$metadata`, { headers });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const xml  = await resp.text();
+    const doc  = new DOMParser().parseFromString(xml, 'application/xml');
+
+    const fields = [];
+    doc.querySelectorAll('EntityType').forEach(et => {
+      if ((et.getAttribute('Name') || '').toLowerCase() !== resource.toLowerCase()) return;
+      et.querySelectorAll('Property').forEach(p => {
+        fields.push({
+          name: p.getAttribute('Name') || '',
+          type: (p.getAttribute('Type') || '').replace('Edm.', ''),
+        });
+      });
+    });
+    fbFields = fields.sort((a, b) => a.name.localeCompare(b.name));
+    log('ok', `Filter builder: loaded ${fbFields.length} fields for ${resource}.`);
+
+    // 2. Fetch Lookup resource — bare request, no $select or $filter
+    try {
+      const jHeaders = { 'Accept': 'application/json' };
+      if (token) jHeaders['Authorization'] = `Bearer ${token}`;
+
+      // Step 1: fetch a single record to discover real field names
+      const probeUrl = `${base}/Lookup?$top=1`;
+      log('info', `Lookup probe: GET ${probeUrl}`);
+      const pr = await fetch(probeUrl, { headers: jHeaders });
+      if (!pr.ok) throw new Error(`Lookup probe HTTP ${pr.status} ${pr.statusText}`);
+      const pd = await pr.json();
+      const sample = (pd.value || [])[0];
+      if (!sample) throw new Error('Lookup resource returned no records.');
+
+      const keys = Object.keys(sample).filter(k => !k.startsWith('@'));
+      log('info', `Lookup fields available: ${keys.join(', ')}`);
+
+      // Step 2: identify name and value fields from actual keys
+      const nameField = keys.find(k => k.toLowerCase() === 'lookupname')
+                     || keys.find(k => k.toLowerCase().includes('name') && !k.toLowerCase().includes('standard'));
+      const valueField= keys.find(k => k.toLowerCase() === 'lookupvalue')
+                     || keys.find(k => k.toLowerCase() === 'standardlookupvalue')
+                     || keys.find(k => k.toLowerCase().includes('value'));
+      const resField  = keys.find(k => k.toLowerCase() === 'resourcename')
+                     || keys.find(k => k.toLowerCase().includes('resource'));
+
+      log('info', `Using → name:"${nameField}" value:"${valueField}" resource:"${resField}"`);
+
+      if (!nameField || !valueField) {
+        log('warn', `Cannot map lookup fields. Available: ${keys.join(', ')}`);
+        return;
+      }
+
+      // Step 3a: find working page size
+      let workingTop = null;
+      for (const tryTop of [500, 200, 100, 50, 20]) {
+        const testUrl = `${base}/Lookup?$top=${tryTop}`;
+        log('info', `Trying page size $top=${tryTop}…`);
+        const tr = await fetch(testUrl, { headers: jHeaders });
+        if (tr.ok) { workingTop = tryTop; break; }
+        log('warn', `$top=${tryTop} returned HTTP ${tr.status}, trying smaller…`);
+      }
+      if (!workingTop) throw new Error('All page sizes rejected by server (400). Lookup may not be pageable.');
+      log('info', `Using page size $top=${workingTop}`);
+
+      // Step 3b: test ResourceName filter, fall back to unfiltered if rejected
+      let baseParams = `$filter=ResourceName eq '${resource}'&$top=${workingTop}`;
+      const testFilterUrl = `${base}/Lookup?${baseParams}`;
+      log('info', `Testing ResourceName filter…`);
+      const tf = await fetch(testFilterUrl, { headers: jHeaders });
+      if (!tf.ok) {
+        log('warn', `ResourceName filter not supported (HTTP ${tf.status}), fetching all resources…`);
+        baseParams = `$top=${workingTop}`;
+      } else {
+        log('info', `ResourceName filter accepted — scoping to ${resource} only.`);
+      }
+
+      // Step 3c: fetch all pages
+      let lookupUrl = `${base}/Lookup?${baseParams}`;
+      let allLookups = [];
+      let page = 0;
+      while (lookupUrl && page < 200) {
+        const lr = await fetch(lookupUrl, { headers: jHeaders });
+        if (!lr.ok) throw new Error(`Lookup page ${page+1} HTTP ${lr.status}`);
+        const ld = await lr.json();
+        allLookups = allLookups.concat(ld.value || []);
+        lookupUrl  = ld['@odata.nextLink'] || ld['odata.nextLink'] || null;
+        if (page % 5 === 0) log('info', `Lookup: ${allLookups.length} entries so far…`);
+        page++;
+      }
+      log('info', `Lookup: fetched ${allLookups.length} total entries across ${page} page(s).`);
+
+      // Step 4: build map, optionally scoping to current resource
+      fbLookups = {};
+      allLookups.forEach(l => {
+        // Skip entries not for this resource if resource field exists
+        if (resField && l[resField] && l[resField] !== resource) return;
+        const name = l[nameField];
+        const val  = l[valueField] || l['StandardLookupValue'] || l['LegacyODataValue'];
+        if (name && val !== undefined && val !== null && String(val).trim() !== '') {
+          if (!fbLookups[name]) fbLookups[name] = [];
+          const s = String(val).trim();
+          if (!fbLookups[name].includes(s)) fbLookups[name].push(s);
+        }
+      });
+
+      const listCount = Object.keys(fbLookups).length;
+      const totalVals = Object.values(fbLookups).reduce((s, a) => s + a.length, 0);
+      log('ok', `Filter builder: loaded ${totalVals} lookup values across ${listCount} lists.`);
+      if (listCount === 0) {
+        log('warn', `Sample record: ${JSON.stringify(sample)}`);
+      }
+    } catch(e) {
+      log('warn', 'Could not load Lookup values: ' + e.message);
+    }
+
+  } catch(e) {
+    log('error', 'Filter builder load failed: ' + e.message);
+  } finally {
+    btn.textContent = '↻ LOAD FIELDS';
+    btn.disabled = false;
+  }
+}
+
+// Field autocomplete dropdown
+function getThemeColors() {
+  const s = getComputedStyle(document.body);
+  return {
+    text:    s.getPropertyValue('--text').trim()    || '#e8edf5',
+    muted:   s.getPropertyValue('--muted').trim()   || '#6b7a99',
+    bg:      s.getPropertyValue('--bg').trim()       || '#0d0f12',
+    surface: s.getPropertyValue('--surface').trim() || '#141720',
+    border:  s.getPropertyValue('--border').trim()  || '#1e2330',
+    accent:  s.getPropertyValue('--accent').trim()  || '#00d4ff',
+  };
+}
+
+function fbFieldSearch() {
+  const q   = (document.getElementById('fbFieldInput').value || '').toLowerCase();
+  const dd  = document.getElementById('fbFieldDropdown');
+  const matches = fbFields.filter(f => !q || f.name.toLowerCase().includes(q)).slice(0, 60);
+  if (!matches.length || !fbFields.length) { dd.style.display = 'none'; return; }
+  const c = getThemeColors();
+  dd.style.background = c.surface;
+  dd.style.borderColor = c.border;
+  dd.innerHTML = '';
+  matches.forEach(f => {
+    const row = document.createElement('div');
+    row.style.cssText = `padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ${c.border};color:${c.text};`;
+    row.innerHTML = `<span style="color:${c.text};">${f.name}</span><span style="font-size:10px;color:${c.muted};">${f.type}</span>`;
+    row.onmouseenter = () => row.style.background = `rgba(0,180,255,0.08)`;
+    row.onmouseleave = () => row.style.background = '';
+    row.onclick = () => fbSelectField(f);
+    dd.appendChild(row);
+  });
+  dd.style.display = 'block';
+}
+
+function fbSelectField(f) {
+  fbSelectedField = f;
+  document.getElementById('fbFieldInput').value = f.name;
+  document.getElementById('fbFieldDropdown').style.display = 'none';
+  // Set sensible default operator based on type
+  const op = document.getElementById('fbOp');
+  if (['Int32','Int64','Decimal','Double','Single'].includes(f.type)) {
+    op.value = 'eq';
+  } else if (f.type === 'Boolean') {
+    op.value = 'eq';
+  } else {
+    op.value = 'eq';
+  }
+  // Clear value and trigger lookup
+  document.getElementById('fbValueInput').value = '';
+  fbValueSearch();
+}
+
+// Value autocomplete dropdown (lookups)
+function fbValueSearch() {
+  const q   = (document.getElementById('fbValueInput').value || '').toLowerCase();
+  const dd  = document.getElementById('fbValueDropdown');
+  if (!fbSelectedField) { dd.style.display = 'none'; return; }
+
+  // Find lookup values for this field
+  const fieldName = fbSelectedField.name;
+  const candidates = fbLookups[fieldName]
+    || fbLookups[fieldName.replace(/YN$/, '')]
+    || [];
+
+  const matches = candidates.filter(v => !q || v.toLowerCase().includes(q)).slice(0, 50);
+  if (!matches.length) { dd.style.display = 'none'; return; }
+
+  const c = getThemeColors();
+  dd.style.background  = c.surface;
+  dd.style.borderColor = c.border;
+  dd.innerHTML = '';
+  matches.forEach(v => {
+    const row = document.createElement('div');
+    row.style.cssText = `padding:6px 10px;cursor:pointer;color:${c.text};border-bottom:1px solid ${c.border};`;
+    row.textContent = v;
+    row.onmouseenter = () => row.style.background = 'rgba(0,180,255,0.08)';
+    row.onmouseleave = () => row.style.background = '';
+    row.onclick = () => {
+      document.getElementById('fbValueInput').value = v;
+      dd.style.display = 'none';
+    };
+    dd.appendChild(row);
+  });
+  dd.style.display = 'block';
+}
+
+// Add a clause
+function fbAddClause() {
+  const field = (document.getElementById('fbFieldInput').value || '').trim();
+  const op    = document.getElementById('fbOp').value;
+  const value = (document.getElementById('fbValueInput').value || '').trim();
+  if (!field || !value) { log('warn', 'Please enter both a field and a value.'); return; }
+  const type  = (fbSelectedField && fbSelectedField.name === field) ? fbSelectedField.type : 'String';
+  fbClauses.push({ field, op, value, type });
+  document.getElementById('fbFieldInput').value  = '';
+  document.getElementById('fbValueInput').value  = '';
+  document.getElementById('fbFieldDropdown').style.display = 'none';
+  document.getElementById('fbValueDropdown').style.display = 'none';
+  fbSelectedField = null;
+  fbRender();
+}
+
+// Remove a clause
+function fbRemoveClause(i) {
+  fbClauses.splice(i, 1);
+  fbRender();
+}
+
+// Logic toggle
+function setFbLogic(v) {
+  fbLogic = v;
+  const c = getThemeColors();
+  document.getElementById('fbLogicAnd').style.background = v === 'and' ? c.accent : 'transparent';
+  document.getElementById('fbLogicAnd').style.color      = v === 'and' ? c.bg     : c.muted;
+  document.getElementById('fbLogicOr').style.background  = v === 'or'  ? c.accent : 'transparent';
+  document.getElementById('fbLogicOr').style.color       = v === 'or'  ? c.bg     : c.muted;
+  fbRender();
+}
+
+// Format a single clause as OData
+function fbFormatClause(c) {
+  const isNum  = ['Int32','Int64','Decimal','Double','Single'].includes(c.type);
+  const isBool = c.type === 'Boolean';
+  const val    = isNum || isBool ? c.value : `'${c.value.replace(/'/g, "''")}'`;
+  if (c.op === 'contains')    return `contains(${c.field},${val})`;
+  if (c.op === 'startswith')  return `startswith(${c.field},${val})`;
+  return `${c.field} ${c.op} ${val}`;
+}
+
+// Re-render clause tags and update textarea
+function fbRender() {
+  const container = document.getElementById('fbClauses');
+  container.innerHTML = '';
+  const c = getThemeColors();
+  fbClauses.forEach((clause, i) => {
+    const tag = document.createElement('div');
+    tag.style.cssText = `display:inline-flex;align-items:center;gap:6px;
+      background:${c.surface};border:1px solid ${c.border2};border-radius:5px;
+      padding:4px 8px;font-family:'IBM Plex Mono',monospace;font-size:11px;`;
+    tag.innerHTML = `
+      <span style="color:${c.accent};">${clause.field}</span>
+      <span style="color:#ffc94d;">${clause.op}</span>
+      <span style="color:#00e5a0;">${clause.value}</span>
+      <span onclick="fbRemoveClause(${i})"
+        style="color:${c.muted};cursor:pointer;margin-left:2px;font-size:13px;line-height:1;"
+        onmouseenter="this.style.color='#ff4d6a'" onmouseleave="this.style.color='${c.muted}'">✕</span>
+    `;
+    if (i > 0) {
+      const badge = document.createElement('div');
+      badge.style.cssText = `display:inline-flex;align-items:center;
+        font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;
+        color:${c.muted};padding:0 2px;`;
+      badge.textContent = fbLogic.toUpperCase();
+      container.appendChild(badge);
+    }
+    container.appendChild(tag);
+  });
+
+  // Build OData string and push to textarea
+  const expr = fbClauses.map(fbFormatClause).join(` ${fbLogic} `);
+  document.getElementById('filterExpr').value = expr;
+}
+
+// If user edits the textarea manually, don't override their input
+function fbSyncFromManual() {
+  // Keep textarea as source of truth; clauses are additive on top
+}
+
+// Close dropdowns when clicking outside
+document.addEventListener('click', e => {
+  if (!e.target.closest('#fbFieldInput') && !e.target.closest('#fbFieldDropdown'))
+    document.getElementById('fbFieldDropdown').style.display = 'none';
+  if (!e.target.closest('#fbValueInput') && !e.target.closest('#fbValueDropdown'))
+    document.getElementById('fbValueDropdown').style.display = 'none';
+});
+
+// ── Field picker ───────────────────────────────────────────────────────────
+let allFieldOptions = [];       // [{name, type}] for current resource
+let selectedFields  = new Set();
+
+function onResourceChange() {
+  // Clear picker when resource changes; prompt reload
+  allFieldOptions = [];
+  selectedFields.clear();
+  document.getElementById('selectFields').value = '';
+  document.getElementById('fieldListInner').innerHTML =
+    '<div style="padding:10px 12px;color:var(--muted);">Click ↻ META to load fields for this resource.</div>';
+  updateSelectCount();
+}
+
+async function loadFieldsFromMeta() {
+  const btn = document.getElementById('loadMetaBtn');
+  btn.disabled = true;
+  btn.textContent = '…';
+  try {
+    const base     = document.getElementById('baseUrl').value.trim().replace(/\/$/, '');
+    const resource = document.getElementById('resource').value;
+    const token    = document.getElementById('token').value.trim();
+    const headers  = { 'Accept': 'application/xml, text/xml, */*' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const resp = await fetch(`${base}/$metadata`, { headers });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const xmlText = await resp.text();
+
+    const parser = new DOMParser();
+    const doc    = parser.parseFromString(xmlText, 'application/xml');
+
+    const fields = [];
+    doc.querySelectorAll('EntityType').forEach(et => {
+      if ((et.getAttribute('Name') || '').toLowerCase() !== resource.toLowerCase()) return;
+      et.querySelectorAll('Property').forEach(p => {
+        fields.push({
+          name: p.getAttribute('Name') || '',
+          type: (p.getAttribute('Type') || '').replace('Edm.', ''),
+        });
+      });
+    });
+
+    if (!fields.length) {
+      log('warn', `No fields found for resource '${resource}' in metadata.`);
+      return;
+    }
+
+    allFieldOptions = fields.sort((a, b) => a.name.localeCompare(b.name));
+    log('ok', `Loaded ${fields.length} fields for ${resource}.`);
+    renderFieldList(allFieldOptions);
+  } catch(e) {
+    log('error', 'Could not load metadata: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '↻ META';
+  }
+}
+
+function renderFieldList(fields) {
+  const inner = document.getElementById('fieldListInner');
+  if (!fields.length) {
+    inner.innerHTML = '<div style="padding:10px 12px;color:var(--muted);">No matching fields.</div>';
+    return;
+  }
+  const c = getThemeColors();
+  inner.innerHTML = '';
+  fields.forEach(f => {
+    const row = document.createElement('div');
+    row.dataset.name = f.name;
+    row.style.cssText = `display:flex;align-items:center;gap:8px;padding:5px 10px;cursor:pointer;transition:background 0.1s;border-bottom:1px solid ${c.border};`;
+    row.onmouseenter = () => { if (!selectedFields.has(f.name)) row.style.background = 'rgba(0,180,255,0.06)'; };
+    row.onmouseleave = () => { row.style.background = selectedFields.has(f.name) ? 'rgba(0,180,255,0.1)' : ''; };
+    const checked = selectedFields.has(f.name);
+    row.innerHTML = `
+      <input type="checkbox" ${checked ? 'checked' : ''}
+        style="accent-color:${c.accent};cursor:pointer;flex-shrink:0;width:13px;height:13px;">
+      <span style="flex:1;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:400;
+        color:${c.text} !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;">${f.name}</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:${c.muted};flex-shrink:0;">${f.type}</span>
+    `;
+    const cb = row.querySelector('input');
+    cb.onchange = () => toggleField(f.name, cb.checked, row);
+    row.onclick = e => { if (e.target !== cb) { cb.checked = !cb.checked; toggleField(f.name, cb.checked, row); } };
+    if (checked) row.style.background = 'rgba(0,180,255,0.1)';
+    inner.appendChild(row);
+  });
+}
+
+function toggleField(name, checked, row) {
+  if (checked) {
+    selectedFields.add(name);
+    if (row) row.style.background = 'rgba(0,212,255,0.08)';
+  } else {
+    selectedFields.delete(name);
+    if (row) row.style.background = '';
+  }
+  syncToManual();
+  updateSelectCount();
+}
+
+function filterFieldList() {
+  const q = (document.getElementById('fieldSearch').value || '').toLowerCase();
+  if (!allFieldOptions.length) return;
+  const filtered = q ? allFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : allFieldOptions;
+  renderFieldList(filtered);
+}
+
+function selectAllFields() {
+  const q        = (document.getElementById('fieldSearch').value || '').toLowerCase();
+  const visible  = q ? allFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : allFieldOptions;
+  visible.forEach(f => selectedFields.add(f.name));
+  renderFieldList(visible.length ? visible : allFieldOptions);
+  syncToManual();
+  updateSelectCount();
+}
+
+function clearFieldSelection() {
+  selectedFields.clear();
+  const q       = (document.getElementById('fieldSearch').value || '').toLowerCase();
+  const visible = q ? allFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : allFieldOptions;
+  renderFieldList(visible.length ? visible : allFieldOptions);
+  syncToManual();
+  updateSelectCount();
+}
+
+function syncToManual() {
+  // Write selected fields to the text input in insertion order (sorted)
+  document.getElementById('selectFields').value = [...selectedFields].sort().join(',');
+}
+
+function syncFromManual() {
+  // Parse the text input and rebuild selectedFields
+  const val = document.getElementById('selectFields').value;
+  selectedFields = new Set(val.split(',').map(s => s.trim()).filter(Boolean));
+  // Re-render to reflect checkbox states
+  const q       = (document.getElementById('fieldSearch').value || '').toLowerCase();
+  const visible = q ? allFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : allFieldOptions;
+  if (visible.length) renderFieldList(visible);
+  updateSelectCount();
+}
+
+function updateSelectCount() {
+  const el = document.getElementById('selectCount');
+  if (!el) return;
+  el.textContent = selectedFields.size ? `(${selectedFields.size} selected)` : '';
+}
+
+// ── MLS# field picker ──────────────────────────────────────────────────────
+let mlsAllFieldOptions = [];
+let mlsSelectedFields  = new Set();
+
+async function loadMlsFieldsFromMeta() {
+  const btn = document.getElementById('loadMlsMetaBtn');
+  btn.disabled = true;
+  btn.textContent = '…';
+  try {
+    const base    = document.getElementById('baseUrl').value.trim().replace(/\/$/, '');
+    const token   = document.getElementById('token').value.trim();
+    const headers = { 'Accept': 'application/xml, text/xml, */*' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const resp = await fetch(`${base}/$metadata`, { headers });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const xmlText = await resp.text();
+
+    const parser = new DOMParser();
+    const doc    = parser.parseFromString(xmlText, 'application/xml');
+    const fields = [];
+    doc.querySelectorAll('EntityType').forEach(et => {
+      if ((et.getAttribute('Name') || '').toLowerCase() !== 'property') return;
+      et.querySelectorAll('Property').forEach(p => {
+        fields.push({
+          name: p.getAttribute('Name') || '',
+          type: (p.getAttribute('Type') || '').replace('Edm.', ''),
+        });
+      });
+    });
+
+    if (!fields.length) { log('warn', 'No fields found in metadata.'); return; }
+    mlsAllFieldOptions = fields.sort((a, b) => a.name.localeCompare(b.name));
+    log('ok', `Loaded ${fields.length} Property fields for MLS# picker.`);
+    renderMlsFieldList(mlsAllFieldOptions);
+  } catch(e) {
+    log('error', 'Could not load metadata: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '↻ META';
+  }
+}
+
+function renderMlsFieldList(fields) {
+  const inner = document.getElementById('mlsFieldListInner');
+  if (!fields.length) {
+    inner.innerHTML = '<div style="padding:10px 12px;color:var(--muted);">No matching fields.</div>';
+    return;
+  }
+  const c = getThemeColors();
+  inner.innerHTML = '';
+  fields.forEach(f => {
+    const row = document.createElement('div');
+    row.dataset.name = f.name;
+    row.style.cssText = `display:flex;align-items:center;gap:8px;padding:5px 10px;cursor:pointer;transition:background 0.1s;border-bottom:1px solid ${c.border};`;
+    row.onmouseenter = () => { if (!mlsSelectedFields.has(f.name)) row.style.background = 'rgba(0,180,255,0.06)'; };
+    row.onmouseleave = () => { row.style.background = mlsSelectedFields.has(f.name) ? 'rgba(0,180,255,0.1)' : ''; };
+    const checked = mlsSelectedFields.has(f.name);
+    row.innerHTML = `
+      <input type="checkbox" ${checked ? 'checked' : ''}
+        style="accent-color:${c.accent};cursor:pointer;flex-shrink:0;width:13px;height:13px;">
+      <span style="flex:1;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:400;
+        color:${c.text} !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;">${f.name}</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:${c.muted};flex-shrink:0;">${f.type}</span>
+    `;
+    const cb = row.querySelector('input');
+    cb.onchange = () => toggleMlsField(f.name, cb.checked, row);
+    row.onclick = e => { if (e.target !== cb) { cb.checked = !cb.checked; toggleMlsField(f.name, cb.checked, row); } };
+    if (checked) row.style.background = 'rgba(0,180,255,0.1)';
+    inner.appendChild(row);
+  });
+}
+
+function toggleMlsField(name, checked, row) {
+  if (checked) {
+    mlsSelectedFields.add(name);
+    if (row) row.style.background = 'rgba(0,212,255,0.1)';
+  } else {
+    mlsSelectedFields.delete(name);
+    if (row) row.style.background = '';
+  }
+  syncMlsToManual();
+  updateMlsSelectCount();
+}
+
+function filterMlsFieldList() {
+  const q = (document.getElementById('mlsFieldSearch').value || '').toLowerCase();
+  if (!mlsAllFieldOptions.length) return;
+  const filtered = q ? mlsAllFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : mlsAllFieldOptions;
+  renderMlsFieldList(filtered);
+}
+
+function selectAllMlsFields() {
+  const q       = (document.getElementById('mlsFieldSearch').value || '').toLowerCase();
+  const visible = q ? mlsAllFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : mlsAllFieldOptions;
+  visible.forEach(f => mlsSelectedFields.add(f.name));
+  renderMlsFieldList(visible.length ? visible : mlsAllFieldOptions);
+  syncMlsToManual();
+  updateMlsSelectCount();
+}
+
+function clearMlsFieldSelection() {
+  mlsSelectedFields.clear();
+  const q       = (document.getElementById('mlsFieldSearch').value || '').toLowerCase();
+  const visible = q ? mlsAllFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : mlsAllFieldOptions;
+  renderMlsFieldList(visible.length ? visible : mlsAllFieldOptions);
+  syncMlsToManual();
+  updateMlsSelectCount();
+}
+
+function syncMlsToManual() {
+  document.getElementById('mlsSelect').value = [...mlsSelectedFields].sort().join(',');
+}
+
+function syncMlsFromManual() {
+  const val = document.getElementById('mlsSelect').value;
+  mlsSelectedFields = new Set(val.split(',').map(s => s.trim()).filter(Boolean));
+  const q       = (document.getElementById('mlsFieldSearch').value || '').toLowerCase();
+  const visible = q ? mlsAllFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : mlsAllFieldOptions;
+  if (visible.length) renderMlsFieldList(visible);
+  updateMlsSelectCount();
+}
+
+function updateMlsSelectCount() {
+  const el = document.getElementById('mlsSelectCount');
+  if (!el) return;
+  el.textContent = mlsSelectedFields.size ? `(${mlsSelectedFields.size} selected)` : '';
+}
+
+// ── Photos field picker ────────────────────────────────────────────────────
+let photoAllFieldOptions = [];
+let photoSelectedFields  = new Set();
+
+async function loadPhotoFieldsFromMeta() {
+  const btn = document.getElementById('loadPhotoMetaBtn');
+  btn.disabled = true;
+  btn.textContent = '…';
+  try {
+    const base    = document.getElementById('baseUrl').value.trim().replace(/\/$/, '');
+    const token   = document.getElementById('token').value.trim();
+    const headers = { 'Accept': 'application/xml, text/xml, */*' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const resp = await fetch(`${base}/$metadata`, { headers });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const xmlText = await resp.text();
+
+    const parser = new DOMParser();
+    const doc    = parser.parseFromString(xmlText, 'application/xml');
+
+    // Photos come from the Media field on Property — use known media sub-fields
+    // plus any fields returned in a live fetch; seed with RESO standard Media fields
+    const knownMediaFields = [
+      { name: 'ListingKey',            type: 'String' },
+      { name: 'ListingId',             type: 'String' },
+      { name: 'PhotoNumber',           type: 'Int' },
+      { name: 'MediaKey',              type: 'String' },
+      { name: 'Order',                 type: 'Int' },
+      { name: 'MediaURL',              type: 'String' },
+      { name: 'MediaType',             type: 'String' },
+      { name: 'MediaCategory',         type: 'String' },
+      { name: 'ShortDescription',      type: 'String' },
+      { name: 'LongDescription',       type: 'String' },
+      { name: 'ModificationTimestamp', type: 'DateTimeOffset' },
+      { name: 'ImageWidth',            type: 'Int' },
+      { name: 'ImageHeight',           type: 'Int' },
+      { name: 'ImageSizeDescription',  type: 'String' },
+      { name: 'PreferredPhotoYN',      type: 'Boolean' },
+      { name: 'ResourceName',          type: 'String' },
+    ];
+
+    photoAllFieldOptions = knownMediaFields;
+    log('ok', `Loaded ${knownMediaFields.length} standard photo/media fields.`);
+    renderPhotoFieldList(photoAllFieldOptions);
+  } catch(e) {
+    log('error', 'Could not load metadata: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '↻ META';
+  }
+}
+
+function renderPhotoFieldList(fields) {
+  const inner = document.getElementById('photoFieldListInner');
+  if (!fields.length) {
+    inner.innerHTML = '<div style="padding:10px 12px;color:var(--muted);">No matching fields.</div>';
+    return;
+  }
+  const c = getThemeColors();
+  inner.innerHTML = '';
+  fields.forEach(f => {
+    const row = document.createElement('div');
+    row.dataset.name = f.name;
+    row.style.cssText = `display:flex;align-items:center;gap:8px;padding:5px 10px;cursor:pointer;transition:background 0.1s;border-bottom:1px solid ${c.border};`;
+    row.onmouseenter = () => { if (!photoSelectedFields.has(f.name)) row.style.background = 'rgba(0,180,255,0.06)'; };
+    row.onmouseleave = () => { row.style.background = photoSelectedFields.has(f.name) ? 'rgba(0,180,255,0.1)' : ''; };
+    const checked = photoSelectedFields.has(f.name);
+    row.innerHTML = `
+      <input type="checkbox" ${checked ? 'checked' : ''}
+        style="accent-color:${c.accent};cursor:pointer;flex-shrink:0;width:13px;height:13px;">
+      <span style="flex:1;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:400;
+        color:${c.text} !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;">${f.name}</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:${c.muted};flex-shrink:0;">${f.type}</span>
+    `;
+    const cb = row.querySelector('input');
+    cb.onchange = () => togglePhotoField(f.name, cb.checked, row);
+    row.onclick = e => { if (e.target !== cb) { cb.checked = !cb.checked; togglePhotoField(f.name, cb.checked, row); } };
+    if (checked) row.style.background = 'rgba(0,180,255,0.1)';
+    inner.appendChild(row);
+  });
+}
+
+function togglePhotoField(name, checked, row) {
+  if (checked) {
+    photoSelectedFields.add(name);
+    if (row) row.style.background = 'rgba(0,212,255,0.1)';
+  } else {
+    photoSelectedFields.delete(name);
+    if (row) row.style.background = '';
+  }
+  syncPhotoToManual();
+  updatePhotoSelectCount();
+}
+
+function filterPhotoFieldList() {
+  const q = (document.getElementById('photoFieldSearch').value || '').toLowerCase();
+  if (!photoAllFieldOptions.length) return;
+  const filtered = q ? photoAllFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : photoAllFieldOptions;
+  renderPhotoFieldList(filtered);
+}
+
+function selectAllPhotoFields() {
+  const q       = (document.getElementById('photoFieldSearch').value || '').toLowerCase();
+  const visible = q ? photoAllFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : photoAllFieldOptions;
+  visible.forEach(f => photoSelectedFields.add(f.name));
+  renderPhotoFieldList(visible.length ? visible : photoAllFieldOptions);
+  syncPhotoToManual();
+  updatePhotoSelectCount();
+}
+
+function clearPhotoFieldSelection() {
+  photoSelectedFields.clear();
+  const q       = (document.getElementById('photoFieldSearch').value || '').toLowerCase();
+  const visible = q ? photoAllFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : photoAllFieldOptions;
+  renderPhotoFieldList(visible.length ? visible : photoAllFieldOptions);
+  syncPhotoToManual();
+  updatePhotoSelectCount();
+}
+
+function syncPhotoToManual() {
+  document.getElementById('photoSelectFields').value = [...photoSelectedFields].sort().join(',');
+}
+
+function syncPhotoFromManual() {
+  const val = document.getElementById('photoSelectFields').value;
+  photoSelectedFields = new Set(val.split(',').map(s => s.trim()).filter(Boolean));
+  const q       = (document.getElementById('photoFieldSearch').value || '').toLowerCase();
+  const visible = q ? photoAllFieldOptions.filter(f => f.name.toLowerCase().includes(q)) : photoAllFieldOptions;
+  if (visible.length) renderPhotoFieldList(visible);
+  updatePhotoSelectCount();
+}
+
+function updatePhotoSelectCount() {
+  const el = document.getElementById('photoSelectCount');
+  if (!el) return;
+  el.textContent = photoSelectedFields.size ? `(${photoSelectedFields.size} selected)` : '';
+}
+
+// ── Metadata viewer ────────────────────────────────────────────────────────
+let metaAllRows = []; // cache for client-side filtering
+
+async function runMetadata() {
+  const base = document.getElementById('baseUrl').value.trim().replace(/\/$/, '');
+  const metaUrl = `${base}/$metadata`;
+  log('info', `Fetching metadata XML: GET ${metaUrl}`);
+
+  const token = document.getElementById('token').value.trim();
+  const headers = { 'Accept': 'application/xml, text/xml, */*' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const resp = await fetch(metaUrl, { headers });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+  const xmlText = await resp.text();
+
+  log('ok', `Metadata XML received (${(xmlText.length / 1024).toFixed(1)} KB). Parsing…`);
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xmlText, 'application/xml');
+  const parseErr = doc.querySelector('parsererror');
+  if (parseErr) throw new Error('Failed to parse metadata XML: ' + parseErr.textContent.slice(0, 100));
+
+  // Extract all EntityType → Property entries
+  const rows = [];
+  const entityTypes = doc.querySelectorAll('EntityType');
+  entityTypes.forEach(et => {
+    const entityName = et.getAttribute('Name') || '';
+    et.querySelectorAll('Property').forEach(prop => {
+      const name     = prop.getAttribute('Name') || '';
+      const type     = (prop.getAttribute('Type') || '').replace('Edm.', '');
+      const nullable = prop.getAttribute('Nullable') !== 'false' ? 'Yes' : 'No';
+      const maxLen   = prop.getAttribute('MaxLength') || '';
+      const unicode  = prop.getAttribute('Unicode') || '';
+      rows.push({ Resource: entityName, Field: name, Type: type, Nullable: nullable, MaxLength: maxLen, Unicode: unicode });
+    });
+    et.querySelectorAll('NavigationProperty').forEach(nav => {
+      const name = nav.getAttribute('Name') || '';
+      const type = (nav.getAttribute('Type') || '').replace('Collection(', '').replace(')', '');
+      rows.push({ Resource: entityName, Field: name, Type: 'Navigation → ' + type, Nullable: '—', MaxLength: '', Unicode: '' });
+    });
+  });
+
+  log('ok', `Parsed ${entityTypes.length} entity type(s), ${rows.length} field(s) total.`);
+  metaAllRows = rows;
+  renderMetaTable(rows);
+  return rows;
+}
+
+function filterMetaTable() {
+  if (!metaAllRows.length) return;
+  const search   = (document.getElementById('metaSearch').value || '').toLowerCase();
+  const resource = (document.getElementById('metaResource').value || '').toLowerCase();
+  const filtered = metaAllRows.filter(r =>
+    (!search   || r.Field.toLowerCase().includes(search) || r.Type.toLowerCase().includes(search)) &&
+    (!resource || r.Resource.toLowerCase() === resource)
+  );
+  renderMetaTable(filtered, true);
+}
+
+function renderMetaTable(rows, isFiltered = false) {
+  const fields = ['Resource', 'Field', 'Type', 'Nullable', 'MaxLength'];
+  currentFields = fields;
+  currentData   = rows;
+
+  const wrap  = document.getElementById('tableWrap');
+  const table = document.createElement('table');
+
+  const thead = document.createElement('thead');
+  const hr    = document.createElement('tr');
+  fields.forEach(f => {
+    const th = document.createElement('th');
+    th.textContent = f.toUpperCase();
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  rows.forEach(row => {
+    const tr = document.createElement('tr');
+    fields.forEach(f => {
+      const td = document.createElement('td');
+      td.textContent = row[f] || '';
+      td.title       = row[f] || '';
+      // Highlight navigation properties
+      if (f === 'Type' && (row[f] || '').startsWith('Navigation')) {
+        td.style.color = 'var(--yellow)';
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+
+  wrap.innerHTML = '';
+  wrap.appendChild(table);
+  updateCount(rows.length);
+  document.getElementById('exportBtn').disabled = rows.length === 0;
+  document.getElementById('clearBtn').style.display = rows.length ? '' : 'none';
+}
+
+// ── Main run ───────────────────────────────────────────────────────────────
+async function runQuery() {
+  if (isLoading) return;
+  if (!document.getElementById('token').value.trim()) {
+    log('warn', 'No bearer token set.');
+  }
+
+  const countOnly = document.getElementById('countOnlyToggle').checked;
+
+  setLoading(true);
+  clearLog();
+  if (currentMode !== 'metadata') clearResults(false);
+  document.getElementById('corsBanner').classList.remove('visible');
+
+  try {
+    // ── Count-only mode ──────────────────────────────────────────────────
+    if (countOnly && currentMode === 'search') {
+      const count = await runCountOnly();
+      document.getElementById('recordCount').innerHTML =
+        `Total matching records: <span>${count.toLocaleString()}</span>`;
+      log('ok', `Count result: ${count.toLocaleString()} record(s).`);
+      showEmpty(`${count.toLocaleString()} matching records`);
+      return;
+    }
+
+    // ── Normal query mode ────────────────────────────────────────────────
+    if (currentMode === 'metadata') {
+      await runMetadata();
+    } else {
+      let records;
+      if      (currentMode === 'search') records = await runSearch();
+      else if (currentMode === 'mls')    records = await runMlsSearch();
+      else if (currentMode === 'photos') records = await runPhotos();
+
+      if (!records || records.length === 0) {
+        log('warn', 'Query returned 0 records.');
+        showEmpty('No records found');
+      } else {
+        currentData = records;
+        renderTable(records);
+        log('ok', `Done. ${records.length} record(s) loaded.`);
+        document.getElementById('exportBtn').disabled = false;
+        document.getElementById('clearBtn').style.display = '';
+      }
+    }
+  } catch(err) {
+    log('error', err.message);
+    if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError') || err.message.includes('CORS')) {
+      document.getElementById('corsBanner').classList.add('visible');
+    }
+    showEmpty('Query failed — see log above');
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ── Table rendering ────────────────────────────────────────────────────────
+function renderTable(records) {
+  // Collect all field names preserving order
+  const seen = {};
+  records.forEach(r => Object.keys(r).forEach(k => seen[k] = true));
+  currentFields = Object.keys(seen);
+
+  const wrap = document.getElementById('tableWrap');
+  const table = document.createElement('table');
+
+  // Header
+  const thead = document.createElement('thead');
+  const hr = document.createElement('tr');
+  currentFields.forEach(f => {
+    const th = document.createElement('th');
+    th.textContent = f;
+    th.title = f;
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr);
+  table.appendChild(thead);
+
+  // Body
+  const tbody = document.createElement('tbody');
+  records.forEach(rec => {
+    const tr = document.createElement('tr');
+    currentFields.forEach(f => {
+      const td = document.createElement('td');
+      const val = rec[f];
+      const str = val === null || val === undefined ? '' :
+                  typeof val === 'object' ? JSON.stringify(val) : String(val);
+
+      if (str.startsWith('http')) {
+        td.className = 'url-cell';
+        td.textContent = str;
+        td.title = str;
+        td.onclick = () => window.open(str, '_blank');
+      } else {
+        td.textContent = str;
+        td.title = str;
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+
+  wrap.innerHTML = '';
+  wrap.appendChild(table);
+  updateCount(records.length);
+}
+
+// ── CSV Export ─────────────────────────────────────────────────────────────
+function exportCSV() {
+  if (!currentData.length) return;
+
+  const escape = v => {
+    const s = v === null || v === undefined ? '' :
+              typeof v === 'object' ? JSON.stringify(v) : String(v);
+    return s.includes(',') || s.includes('"') || s.includes('\n')
+      ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+
+  const rows = [
+    currentFields.map(escape).join(','),
+    ...currentData.map(r => currentFields.map(f => escape(r[f])).join(','))
+  ];
+
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const mode = currentMode === 'photos' ? 'photos' :
+               currentMode === 'mls'    ? `listing_${document.getElementById('mlsNumber').value}` :
+               'results';
+  a.href     = url;
+  a.download = `reso_${mode}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  log('ok', `Exported ${currentData.length} rows to ${a.download}`);
+}
+
+// ── UI helpers ─────────────────────────────────────────────────────────────
+function setLoading(v) {
+  isLoading = v;
+  document.getElementById('runBtn').disabled = v;
+  document.getElementById('btnSpinner').classList.toggle('active', v);
+  const label = v
+    ? (currentMode === 'metadata' ? 'LOADING…' : 'RUNNING…')
+    : (currentMode === 'metadata' ? '▶ LOAD METADATA' : '▶ RUN QUERY');
+  document.getElementById('btnLabel').textContent = label;
+}
+
+function updateCount(n) {
+  document.getElementById('recordCount').innerHTML =
+    `<span>${n.toLocaleString()}</span> record${n === 1 ? '' : 's'}`;
+}
+
+function clearResults(resetBtn = true) {
+  currentData = [];
+  currentFields = [];
+  showEmpty('Run a query to see results');
+  document.getElementById('recordCount').textContent = 'No data loaded';
+  if (resetBtn) {
+    document.getElementById('exportBtn').disabled = true;
+    document.getElementById('clearBtn').style.display = 'none';
+  }
+}
+
+function showEmpty(msg) {
+  document.getElementById('tableWrap').innerHTML =
+    `<div class="empty-state"><div class="empty-icon">⬡</div><div>${msg}</div></div>`;
+}
+
+// ── Enter key shortcut ─────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runQuery();
+});
+</script>
+</body>
+</html>
